@@ -1,6 +1,8 @@
 import { test } from 'bun:test';
 import assert from 'node:assert/strict';
 import { blankRow, fitCanvas, folderName, safeName, slicePage } from '../src/slices.ts';
+import { hitShape } from '../src/shapes.ts';
+import type { Point, Shape, ShapeType } from '../src/types.ts';
 
 test('slices cover the page with no gaps, none above the limit, no slivers', async () => {
   for (const height of [1, 999, 1000, 1001, 1399, 1401, 2050, 30918]) {
@@ -45,4 +47,15 @@ test('file names are safe for chrome.downloads', () => {
 test('fitCanvas only shrinks oversized images', () => {
   assert.equal(fitCanvas(2400, 60000), 1);
   assert.ok(200000 * fitCanvas(2400, 200000) <= 65000);
+});
+
+const shape = (type: ShapeType, pts: Point[], extra: Partial<Shape> = {}): Shape =>
+  ({ id: type + pts, type, pts, color: 0, size: 0, ...extra });
+
+test('hit testing prefers what is drawn over what surrounds it', () => {
+  const box = shape('rect', [[0, 0], [100, 100]]);
+  const line = shape('line', [[20, 50], [80, 50]]);
+  assert.equal(hitShape([line, box], [50, 50], 4), line);
+  assert.equal(hitShape([line, box], [50, 20], 4), box);
+  assert.equal(hitShape([line, box], [150, 20], 4), undefined);
 });
