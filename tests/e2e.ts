@@ -112,6 +112,24 @@ if (scenario === 'long') {
   assert.equal(await page.evaluate(() => document.querySelectorAll('.row:not([data-seen])').length), 0, 'lazy content woken');
 
   assert.equal(await editor.locator('.card').count(), 1, 'whole page by default');
+
+  // Right-clicking the last part of a long page still copies all of it.
+  await editor.evaluate(() => scrollTo({ top: document.body.scrollHeight, behavior: 'instant' }));
+  await editor.waitForTimeout(300);
+  await editor.mouse.click(600, 300, { button: 'right' });
+  await editor.screenshot({ path: `${out}menu.png` });
+  await editor.click('#menu-copy');
+  await editor.locator('.card button.done').waitFor();
+  assert.deepEqual(await editor.evaluate(async () => {
+    const [item] = await navigator.clipboard.read();
+    const bmp = await createImageBitmap(await item.getType('image/png'));
+    return [bmp.width, bmp.height];
+  }), [top.w * 2, top.h * 2], 'right-click copies the whole page');
+  await editor.mouse.click(600, 300, { button: 'right' });
+  await editor.mouse.click(300, 400);
+  assert.ok(await editor.locator('#menu').isHidden(), 'clicking away closes the menu');
+  assert.ok(await editor.locator('#undo').isDisabled(), 'and draws nothing');
+  await editor.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
   await editor.selectOption('#split', '2');
   await editor.locator('.card').nth(10).waitFor();
   const cards = await editor.locator('.card').count();

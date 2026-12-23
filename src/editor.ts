@@ -99,6 +99,7 @@ async function openEditor(shot: Shot, initial: Shape[]) {
     },
     copy: copySlice,
     save: (i) => download([i]),
+    menu: openMenu,
   });
 
   // --- editing state -------------------------------------------------------
@@ -427,6 +428,37 @@ async function openEditor(shot: Shot, initial: Shape[]) {
     if (prefs.zoom === 'fit') rezoom();
   });
 
+  // --- right-click menu ----------------------------------------------------
+
+  const menu = $('menu');
+  let menuIndex = 0;
+
+  function openMenu(index: number, e: MouseEvent) {
+    if (e.target === editing?.input) return; // keep Chrome's menu for text: paste, spelling
+    e.preventDefault();
+    menuIndex = index;
+    menu.hidden = false;
+    menu.style.left = `${Math.min(e.clientX, innerWidth - menu.offsetWidth - 8)}px`;
+    menu.style.top = `${Math.min(e.clientY, innerHeight - menu.offsetHeight - 8)}px`;
+    $('menu-copy').focus({ preventScroll: true });
+  }
+  const closeMenu = () => { menu.hidden = true; };
+  $('menu-copy').onclick = () => { closeMenu(); copySlice(menuIndex); };
+  $('menu-save').onclick = () => { closeMenu(); download([menuIndex]); };
+  // Capture phase, so the click or key that closes the menu does not also draw or deselect.
+  window.addEventListener('pointerdown', (e) => {
+    if (menu.hidden || menu.contains(e.target as Node)) return;
+    closeMenu();
+    if (e.button === 0 && (e.target as Element).closest('.pane')) e.stopImmediatePropagation();
+  }, { capture: true });
+  window.addEventListener('keydown', (e) => {
+    if (menu.hidden || e.key !== 'Escape') return;
+    closeMenu();
+    e.stopImmediatePropagation();
+  }, { capture: true });
+  window.addEventListener('scroll', closeMenu, { passive: true });
+  window.addEventListener('blur', closeMenu);
+
   // --- copy and download ---------------------------------------------------
 
   const shrunkNote = 'The image was scaled down to fit Chrome’s size limit. Split the page to keep full detail.';
@@ -441,7 +473,8 @@ async function openEditor(shot: Shot, initial: Shape[]) {
       if (view.slices !== sliced) return;
       copied.add(index);
       view.setCopied(index, true);
-      if ((await work).shrunk) toast(shrunkNote);
+      const done = sliced.length === 1 ? 'Copied the whole page' : `Copied ${index + 1} of ${sliced.length}`;
+      toast((await work).shrunk ? shrunkNote : done);
     } catch (err) {
       console.error(err);
       toast(`Could not copy: ${(err as Error).message}`);

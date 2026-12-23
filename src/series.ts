@@ -17,6 +17,7 @@ interface Hooks {
   overlay: (ctx: CanvasRenderingContext2D, unit: number) => void;
   copy: (index: number) => void;
   save: (index: number) => void;
+  menu: (index: number, e: MouseEvent) => void;
 }
 
 /** The scrolling list of screenshots. Only panes near the viewport hold pixels. */
@@ -75,6 +76,8 @@ export class SeriesView {
 
     const pages = document.createElement('div');
     pages.className = 'pages';
+    // Chrome's own "Copy image" would take just the one pane under the pointer.
+    pages.oncontextmenu = (e) => this.#hooks.menu(index, e);
     for (let y0 = slice.y0; y0 < slice.y1; y0 += PANE) {
       const y1 = Math.min(slice.y1, y0 + PANE);
       const el = document.createElement('div');
