@@ -1,4 +1,4 @@
-import type { Slice } from './types.ts';
+import type { Shot, Slice } from './types.ts';
 
 /**
  * Splits a page into slices no taller than `max`. `findCut(from, to)` may return
@@ -52,4 +52,16 @@ export function blankRow(data: Uint8ClampedArray, width: number, rows: number, t
     }
   }
   return best && best.size >= 3 ? best.at : null;
+}
+
+export function safeName(text: string) {
+  const clean = text.replace(/[\\/:*?"<>|~%\p{C}]+/gu, ' ').replace(/\s+/g, ' ').trim();
+  return [...clean].slice(0, 60).join('').replace(/^[. ]+|[. ]+$/g, '') || 'page';
+}
+
+export function folderName(shot: Pick<Shot, 'title' | 'createdAt'>) {
+  const d = new Date(shot.createdAt);
+  const p = (n: number) => String(n).padStart(2, '0');
+  const time = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}.${p(d.getMinutes())}.${p(d.getSeconds())}`;
+  return `${safeName(shot.title)} ${time}`;
 }

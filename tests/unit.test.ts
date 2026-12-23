@@ -1,6 +1,6 @@
 import { test } from 'bun:test';
 import assert from 'node:assert/strict';
-import { blankRow, slicePage } from '../src/slices.ts';
+import { blankRow, folderName, safeName, slicePage } from '../src/slices.ts';
 
 test('slices cover the page with no gaps, none above the limit, no slivers', async () => {
   for (const height of [1, 999, 1000, 1001, 1399, 1401, 2050, 30918]) {
@@ -34,4 +34,10 @@ test('blankRow finds the gap between lines of text, even next to a vertical bord
   assert.ok(cut >= 15 && cut <= 24, String(cut));
   for (let r = 0; r < rows; r++) data[r * w * 4 + 16] = r % 2 ? 0 : 255;
   assert.equal(blankRow(data, w, rows), null);
+});
+
+test('file names are safe for chrome.downloads', () => {
+  assert.equal(safeName('../a/b: "c"? | d.'), 'a b c d');
+  assert.equal(safeName('...'), 'page');
+  assert.match(folderName({ title: 'Hi', createdAt: 0 }), /^Hi \d{4}-\d\d-\d\d \d\d\.\d\d\.\d\d$/);
 });
