@@ -6,7 +6,7 @@ import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { chromium, type Page } from 'playwright';
 
-const SCENARIOS = ['long', 'redact', 'zoom'];
+const SCENARIOS = ['long', 'redact', 'zoom', 'app'];
 const scenario = process.argv[2];
 if (!scenario) {
   const codes = await Promise.all(SCENARIOS.map((name) => new Promise<number | null>((done) => {
@@ -290,6 +290,18 @@ if (scenario === 'zoom') {
   assert.ok(near(p.rgb, HEAD));
   assert.ok(near((await pixel(editor, 600, 73)).rgb, HEAD), 'header is 75 units tall at 125%');
   assert.ok(near((await pixel(editor, 600, -3)).rgb, [0, 0, 0]), 'nothing cut off at the bottom');
+  await editor.close();
+  await page.close();
+}
+
+// --- page that scrolls inside a panel ---
+if (scenario === 'app') {
+  const { page, editor } = await snap('/app', (p) => p.evaluate(() => document.querySelector('#pane')!.scrollTo(0, 700)));
+  const p = await pixel(editor, 600, -2);
+  console.log('app', p);
+  assert.equal(p.h, 6000);
+  assert.ok(near(p.rgb, [0, 0, 0]));
+  assert.equal(await page.evaluate(() => document.querySelector('#pane')!.scrollTop), 700);
   await editor.close();
   await page.close();
 }
