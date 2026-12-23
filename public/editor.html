@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width">
+  <title>SnapThisPage</title>
+  <link rel="icon" href="icons/32.png">
+  <link rel="stylesheet" href="editor.css">
+  <script type="module" src="editor.js"></script>
+</head>
+<body>
+  <header>
+    <div class="about">
+      <strong id="title"></strong>
+      <span id="info"></span>
+    </div>
+    <label>Split
+      <select id="split">
+        <option value="0">Whole page</option>
+        <option value="1">1 screen each</option>
+        <option value="2">2 screens each</option>
+        <option value="3">3 screens each</option>
+        <option value="custom">Max height…</option>
+      </select>
+    </label>
+    <label id="custom-label" hidden><input id="custom" type="number" min="200" max="20000" step="100" aria-label="Maximum height in pixels"> px</label>
+    <label>Zoom
+      <select id="zoom">
+        <option value="fit">Fit</option>
+        <option value="0.5">50%</option>
+        <option value="0.75">75%</option>
+        <option value="1">100%</option>
+        <option value="1.5">150%</option>
+        <option value="2">200%</option>
+      </select>
+    </label>
+    <label>Format
+      <select id="format">
+        <option value="png">PNG</option>
+        <option value="jpg">JPG</option>
+      </select>
+    </label>
+    <button id="download" class="primary" disabled>Download</button>
+  </header>
+  <main id="series"></main>
+  <div id="dock" hidden>
+    <div id="options">
+      <div id="brush" class="group" role="group" aria-label="Blur shape">
+        <button data-brush="0">Rectangle</button>
+        <button data-brush="1">Brush</button>
+      </div>
+      <div id="colors" class="group" role="group" aria-label="Color"></div>
+      <div id="sizes" class="group" role="group" aria-label="Size">
+        <button data-size="0" aria-label="Small">S</button>
+        <button data-size="1" aria-label="Medium">M</button>
+        <button data-size="2" aria-label="Large">L</button>
+        <button data-size="3" aria-label="Extra large">XL</button>
+      </div>
+    </div>
+    <div id="toolbar" role="toolbar" aria-label="Tools">
+      <div id="tools" class="group"></div>
+      <div class="group actions">
+        <button id="undo" title="Undo"><svg viewBox="0 0 24 24"><path d="M9 7 4 12l5 5M4 12h10a5 5 0 0 1 0 10h-2" transform="translate(0 -3)"/></svg></button>
+        <button id="redo" title="Redo"><svg viewBox="0 0 24 24"><path d="m15 7 5 5-5 5M20 12H10a5 5 0 0 0 0 10h2" transform="translate(0 -3)"/></svg></button>
+        <button id="delete" title="Delete selected"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg></button>
+      </div>
+    </div>
+  </div>
+  <div id="toast" role="status"></div>
+</body>
+</html>
