@@ -6,7 +6,7 @@ import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { chromium, type Page } from 'playwright';
 
-const SCENARIOS = ['long', 'redact', 'zoom', 'app', 'short'];
+const SCENARIOS = ['long', 'redact', 'zoom', 'app', 'short', 'fallback'];
 const scenario = process.argv[2];
 if (!scenario) {
   const codes = await Promise.all(SCENARIOS.map((name) => new Promise<number | null>((done) => {
@@ -313,6 +313,21 @@ if (scenario === 'short') {
   assert.equal(await editor.locator('#download').textContent(), 'Download image');
   await editor.close();
   await page.close();
+}
+
+// --- scrolling fallback when the debugger is refused ---
+if (scenario === 'fallback') {
+  await worker.evaluate(() => { chrome.debugger.attach = (async () => { throw new Error('refused'); }) as any; });
+  pages['/long'] = pages['/long'].replace(rows(150), rows(12));
+  const { page, editor } = await snap('/long');
+  const p = await pixel(editor, 600, 10);
+  console.log('fallback', p);
+  assert.equal(p.method, 'scroll');
+  assert.equal(p.h, 2400 + p.screen);
+  assert.ok(near(p.rgb, HEAD));
+  assert.ok(!near((await pixel(editor, 600, p.screen + 10)).rgb, HEAD), 'header hidden after first screen');
+  assert.ok(near((await pixel(editor, 600, -2)).rgb, [0, 0, 0]));
+  assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('header')!).visibility), 'visible');
 }
 
 await context.close();
