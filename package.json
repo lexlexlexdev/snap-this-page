@@ -1,0 +1,18 @@
+{
+  "name": "snap-this-page",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc --noEmit && bun scripts/build.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "bun test tests/unit.test.ts",
+    "test:e2e": "bun run build && node tests/e2e.ts"
+  },
+  "devDependencies": {
+    "@types/bun": "1.4.5",
+    "@types/chrome": "0.3.10",
+    "playwright": "1.66.0",
+    "typescript": "7.0.2"
+  }
+}
