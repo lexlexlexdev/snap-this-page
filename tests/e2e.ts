@@ -117,6 +117,15 @@ if (scenario === 'long') {
   await editor.evaluate(() => scrollTo({ top: document.body.scrollHeight, behavior: 'instant' }));
   await editor.waitForTimeout(300);
   await editor.mouse.click(600, 300, { button: 'right' });
+  const lit = () => editor.locator('#menu button').evaluateAll((all) => all
+    .filter((b) => getComputedStyle(b).backgroundColor !== getComputedStyle(b.parentElement!).backgroundColor && getComputedStyle(b).backgroundColor !== 'rgba(0, 0, 0, 0)')
+    .map((b) => b.id));
+  await editor.mouse.move(300, 400);
+  assert.deepEqual(await lit(), [], 'nothing highlighted at first');
+  await editor.hover('#menu-copy');
+  assert.deepEqual(await lit(), ['menu-copy']);
+  await editor.hover('#menu-save');
+  assert.deepEqual(await lit(), ['menu-save'], 'only the hovered item is highlighted');
   await editor.screenshot({ path: `${out}menu.png` });
   await editor.click('#menu-copy');
   await editor.locator('.card button.done').waitFor();

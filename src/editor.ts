@@ -440,9 +440,13 @@ async function openEditor(shot: Shot, initial: Shape[]) {
     menu.hidden = false;
     menu.style.left = `${Math.min(e.clientX, innerWidth - menu.offsetWidth - 8)}px`;
     menu.style.top = `${Math.min(e.clientY, innerHeight - menu.offsetHeight - 8)}px`;
-    $('menu-copy').focus({ preventScroll: true });
+    menu.focus({ preventScroll: true });
   }
   const closeMenu = () => { menu.hidden = true; };
+  for (const b of buttons('menu')) {
+    b.onpointerenter = () => b.focus({ preventScroll: true });
+    b.onpointerleave = () => menu.focus({ preventScroll: true });
+  }
   $('menu-copy').onclick = () => { closeMenu(); copySlice(menuIndex); };
   $('menu-save').onclick = () => { closeMenu(); download([menuIndex]); };
   // Capture phase, so the click or key that closes the menu does not also draw or deselect.
