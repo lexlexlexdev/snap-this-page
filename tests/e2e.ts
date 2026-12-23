@@ -6,7 +6,7 @@ import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { chromium, type Page } from 'playwright';
 
-const SCENARIOS = ['long'];
+const SCENARIOS = ['long', 'redact'];
 const scenario = process.argv[2];
 if (!scenario) {
   const codes = await Promise.all(SCENARIOS.map((name) => new Promise<number | null>((done) => {
@@ -225,6 +225,59 @@ if (scenario === 'long') {
 
   await editor.close();
   await page.close();
+}
+
+// --- blur and mosaic in exported files, across a cut ---
+if (scenario === 'redact') {
+  const { editor } = await snap('/text');
+  await editor.selectOption('#split', '2');
+  await editor.locator('.card').nth(2).waitFor();
+  const cards = editor.locator('.pages');
+  await cards.nth(1).scrollIntoViewIfNeeded();
+  await editor.evaluate(() => {
+    const top = document.querySelectorAll('.pages')[1].getBoundingClientRect().top;
+    scrollBy({ top: top - innerHeight / 2, behavior: 'instant' });
+  });
+  const a = (await cards.nth(0).boundingBox())!;
+  const b = (await cards.nth(1).boundingBox())!;
+  const redact = async (tool: string, x: number, brush: 0 | 1) => {
+    await editor.click(`#tools [data-tool=${tool}]`);
+    await editor.click(`[data-brush="${brush}"]`);
+    await editor.mouse.move(a.x + x, a.y + a.height - 100);
+    await editor.mouse.down();
+    await editor.mouse.move(a.x + x + (brush ? 0 : 150), b.y + 100, { steps: 12 });
+    await editor.mouse.up();
+  };
+  await redact('blur', 20, 0);
+  await redact('mosaic', 200, 0);
+  await redact('blur', 420, 1);
+  await redact('mosaic', 500, 1);
+  await editor.waitForTimeout(300);
+  await editor.screenshot({ path: `${out}editor.png` });
+  const zoom = a.width / 1280;
+  // Sharpest step between neighbouring pixels: high for text, low for hidden text.
+  const measure = (card: number, bottom: boolean) => editor.evaluate(async ([i, atBottom, z]) => {
+    (document.querySelectorAll('.card')[i as number].querySelectorAll('button')[0] as HTMLElement).click();
+    while (document.querySelectorAll('.card button.done').length <= (i as number)) await new Promise((r) => setTimeout(r, 50));
+    const [item] = await navigator.clipboard.read();
+    const bmp = await createImageBitmap(await item.getType('image/png'));
+    const c = new OffscreenCanvas(bmp.width, bmp.height).getContext('2d', { willReadFrequently: true })!;
+    c.drawImage(bmp, 0, 0);
+    const top = atBottom ? bmp.height - 160 : 0;
+    const sharp = (x: number, w: number) => {
+      const { data } = c.getImageData(Math.round(x / z * 2), top, w * 2, 160);
+      let max = 0;
+      for (let p = 4; p < data.length; p += 4) if ((p / 4) % (w * 2)) max = Math.max(max, Math.abs(data[p] - data[p - 4]));
+      return max;
+    };
+    return { blur: sharp(30, 130), mosaic: sharp(210, 130), blurBrush: sharp(412, 14), mosaicBrush: sharp(492, 14), plain: sharp(600, 100) };
+  }, [card, bottom, zoom] as const);
+  for (const m of [await measure(0, true), await measure(1, false)]) {
+    console.log('sharpness', m);
+    assert.ok(m.plain > 150, 'untouched text stays sharp');
+    assert.ok(m.blur < 30 && m.blurBrush < 30, 'blur hides text');
+    assert.ok(m.mosaic < 130 && m.mosaicBrush < 130, 'mosaic hides text');
+  }
 }
 
 await context.close();
