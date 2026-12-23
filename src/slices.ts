@@ -65,3 +65,8 @@ export function folderName(shot: Pick<Shot, 'title' | 'createdAt'>) {
   const time = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}.${p(d.getMinutes())}.${p(d.getSeconds())}`;
   return `${safeName(shot.title)} ${time}`;
 }
+
+/** Shrink factor that keeps a canvas inside Chrome's side and area limits. */
+export function fitCanvas(w: number, h: number) {
+  return Math.min(1, 65000 / w, 65000 / h, Math.sqrt(260_000_000 / (w * h)));
+}
