@@ -1,7 +1,7 @@
 import { test } from 'bun:test';
 import assert from 'node:assert/strict';
 import { blankRow, fitCanvas, folderName, safeName, slicePage } from '../src/slices.ts';
-import { hitShape } from '../src/shapes.ts';
+import { hitShape, moveShape, resizeShape } from '../src/shapes.ts';
 import type { Point, Shape, ShapeType } from '../src/types.ts';
 
 test('slices cover the page with no gaps, none above the limit, no slivers', async () => {
@@ -58,4 +58,12 @@ test('hit testing prefers what is drawn over what surrounds it', () => {
   assert.equal(hitShape([line, box], [50, 50], 4), line);
   assert.equal(hitShape([line, box], [50, 20], 4), box);
   assert.equal(hitShape([line, box], [150, 20], 4), undefined);
+});
+
+test('moving and resizing map every point', () => {
+  const pen = shape('pen', [[0, 0], [5, 10], [10, 20]]);
+  assert.deepEqual(moveShape(pen, 1, 2).pts, [[1, 2], [6, 12], [11, 22]]);
+  assert.deepEqual(resizeShape(pen, [0, 0, 10, 20], 2, [20, 40]).pts, [[0, 0], [10, 20], [20, 40]]);
+  const line = shape('line', [[0, 0], [10, 10]]);
+  assert.deepEqual(resizeShape(line, [0, 0, 10, 10], 1, [3, 4]).pts, [[0, 0], [3, 4]]);
 });

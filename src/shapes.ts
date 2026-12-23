@@ -34,3 +34,41 @@ export function hitShape(shapes: Shape[], p: Point, slack: number): Shape | unde
     return p[0] >= x0 && p[0] <= x1 && p[1] >= y0 && p[1] <= y1;
   });
 }
+
+export const moveShape = (shape: Shape, dx: number, dy: number): Shape => ({
+  ...shape,
+  pts: shape.pts.map(([x, y]): Point => [x + dx, y + dy]),
+});
+
+const isLine = (shape: Shape) => shape.type === 'line' || shape.type === 'arrow';
+
+/** Draggable points: both ends of a line, else corners clockwise from top left. */
+export function handles(shape: Shape): Point[] {
+  if (isLine(shape)) return [shape.pts[0], shape.pts.at(-1)!];
+  const [x0, y0, x1, y1] = bounds(shape);
+  return [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+}
+
+/** Drags handle `index` of a shape, whose original bounds were `box`, to `to`. */
+export function resizeShape(shape: Shape, box: Box, index: number, to: Point): Shape {
+  if (isLine(shape)) return { ...shape, pts: shape.pts.map((p, i) => (i === index ? to : p)) };
+  const [x0, y0, x1, y1] = box;
+  const left = index === 0 || index === 3;
+  const upper = index < 2;
+  const fixed: Point = [left ? x1 : x0, upper ? y1 : y0];
+  const w = Math.max(1, x1 - x0) * (left ? -1 : 1);
+  const h = Math.max(1, y1 - y0) * (upper ? -1 : 1);
+  if (shape.type === 'text') {
+    const k = Math.max(0.3, (to[1] - fixed[1]) / h);
+    return {
+      ...shape,
+      scale: (shape.scale ?? 1) * k,
+      pts: [[left ? x1 - (x1 - x0) * k : x0, upper ? y1 - (y1 - y0) * k : y0]],
+    };
+  }
+  const [kx, ky] = [(to[0] - fixed[0]) / w, (to[1] - fixed[1]) / h];
+  return {
+    ...shape,
+    pts: shape.pts.map(([x, y]): Point => [fixed[0] + (x - fixed[0]) * kx, fixed[1] + (y - fixed[1]) * ky]),
+  };
+}
