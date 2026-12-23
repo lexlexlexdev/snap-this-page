@@ -1,0 +1,25 @@
+import { test } from 'bun:test';
+import assert from 'node:assert/strict';
+import { slicePage } from '../src/slices.ts';
+
+test('slices cover the page with no gaps, none above the limit, no slivers', async () => {
+  for (const height of [1, 999, 1000, 1001, 1399, 1401, 2050, 30918]) {
+    const s = await slicePage(height, 1000);
+    assert.equal(s[0].y0, 0);
+    assert.equal(s.at(-1)!.y1, height);
+    s.forEach((x, i) => {
+      if (i) assert.equal(x.y0, s[i - 1].y1);
+      assert.ok(x.y1 - x.y0 <= 1000);
+      if (s.length > 1) assert.ok(x.y1 - x.y0 >= 300, `${height}: ${x.y1 - x.y0}`);
+    });
+  }
+});
+
+test('no limit means one slice', async () => {
+  assert.deepEqual(await slicePage(5000, 0), [{ y0: 0, y1: 5000 }]);
+});
+
+test('uses the suggested cut', async () => {
+  const s = await slicePage(3000, 1000, async (from) => from + 10);
+  assert.equal(s[0].y1, 760);
+});
