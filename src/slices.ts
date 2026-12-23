@@ -24,3 +24,32 @@ export async function slicePage(
   slices.push({ y0: y, y1: height });
   return slices;
 }
+
+/**
+ * Row in the middle of the lowest quiet band, or null. `data` is RGBA. A row is
+ * quiet when it matches the row above it: that holds between lines of text, and
+ * unlike "all one colour" it also holds beside sidebars and card borders.
+ */
+export function blankRow(data: Uint8ClampedArray, width: number, rows: number, tolerance = 6): number | null {
+  const stride = width * 4;
+  const blank = (row: number) => {
+    if (row === 0) return false;
+    for (let i = row * stride; i < (row + 1) * stride; i++) {
+      if (Math.abs(data[i] - data[i - stride]) > tolerance) return false;
+    }
+    return true;
+  };
+  let best: { size: number; at: number } | null = null;
+  let end = -1;
+  for (let row = rows - 1; row >= -1; row--) {
+    if (row >= 0 && blank(row)) {
+      if (end < 0) end = row;
+    } else if (end >= 0) {
+      const size = Math.min(end - row, 24); // past 24 rows a gap is as good as any
+      if (!best || size > best.size) best = { size, at: Math.round((row + 1 + end) / 2) };
+      if (size === 24) break;
+      end = -1;
+    }
+  }
+  return best && best.size >= 3 ? best.at : null;
+}
