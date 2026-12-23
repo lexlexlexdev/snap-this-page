@@ -72,3 +72,39 @@ export function resizeShape(shape: Shape, box: Box, index: number, to: Point): S
     pts: shape.pts.map(([x, y]): Point => [fixed[0] + (x - fixed[0]) * kx, fixed[1] + (y - fixed[1]) * ky]),
   };
 }
+
+/** Undo history. Shape lists are never mutated, so a step is just a reference. */
+export class History {
+  #past: Shape[][] = [];
+  #future: Shape[][] = [];
+  #now: Shape[];
+
+  constructor(initial: Shape[]) {
+    this.#now = initial;
+  }
+
+  get canUndo() { return this.#past.length > 0; }
+  get canRedo() { return this.#future.length > 0; }
+
+  push(shapes: Shape[]) {
+    this.#past.push(this.#now);
+    this.#future = [];
+    this.#now = shapes;
+  }
+
+  undo(): Shape[] {
+    if (this.canUndo) {
+      this.#future.push(this.#now);
+      this.#now = this.#past.pop()!;
+    }
+    return this.#now;
+  }
+
+  redo(): Shape[] {
+    if (this.canRedo) {
+      this.#past.push(this.#now);
+      this.#now = this.#future.pop()!;
+    }
+    return this.#now;
+  }
+}

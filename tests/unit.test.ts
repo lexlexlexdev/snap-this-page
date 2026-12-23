@@ -1,7 +1,7 @@
 import { test } from 'bun:test';
 import assert from 'node:assert/strict';
 import { blankRow, fitCanvas, folderName, safeName, slicePage } from '../src/slices.ts';
-import { hitShape, moveShape, resizeShape } from '../src/shapes.ts';
+import { History, hitShape, moveShape, resizeShape } from '../src/shapes.ts';
 import type { Point, Shape, ShapeType } from '../src/types.ts';
 
 test('slices cover the page with no gaps, none above the limit, no slivers', async () => {
@@ -66,4 +66,14 @@ test('moving and resizing map every point', () => {
   assert.deepEqual(resizeShape(pen, [0, 0, 10, 20], 2, [20, 40]).pts, [[0, 0], [10, 20], [20, 40]]);
   const line = shape('line', [[0, 0], [10, 10]]);
   assert.deepEqual(resizeShape(line, [0, 0, 10, 10], 1, [3, 4]).pts, [[0, 0], [3, 4]]);
+});
+
+test('history undoes, redoes, and drops redo after a new edit', () => {
+  const a = [shape('pen', [[0, 0]])], b = [...a, shape('pen', [[1, 1]])];
+  const h = new History([]);
+  h.push(a); h.push(b);
+  assert.equal(h.undo(), a);
+  assert.equal(h.redo(), b);
+  h.undo(); h.push([]);
+  assert.equal(h.canRedo, false);
 });
