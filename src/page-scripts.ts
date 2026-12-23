@@ -75,6 +75,40 @@ export async function pagePrepare(maxHeight: number) {
   return { innerExtra: el === root ? 0 : el.scrollHeight - el.clientHeight };
 }
 
+export function pageStitchStart() {
+  const style = document.createElement('style');
+  style.textContent = '::-webkit-scrollbar{display:none!important}';
+  document.documentElement.append(style);
+  window.__snapThisPage?.undo.push(() => style.remove());
+  return (document.scrollingElement || document.documentElement).scrollHeight;
+}
+
+/** Scrolls to y and, past the first screen, stops headers from repeating. */
+export async function pageStitchStep(y: number) {
+  scrollTo({ top: y, left: 0, behavior: 'instant' });
+  if (y > 0) {
+    for (const node of document.querySelectorAll<HTMLElement>('body *')) {
+      const { position, visibility } = getComputedStyle(node);
+      const fixed = position === 'fixed' && visibility !== 'hidden';
+      if (!fixed && position !== 'sticky') continue;
+      const before = node.getAttribute('style');
+      window.__snapThisPage?.undo.push(() => {
+        if (before === null) node.removeAttribute('style');
+        else node.setAttribute('style', before);
+      });
+      if (fixed) {
+        node.style.setProperty('transition', 'none', 'important');
+        node.style.setProperty('visibility', 'hidden', 'important');
+      } else {
+        node.style.setProperty('position', 'relative', 'important');
+        node.style.setProperty('inset', 'auto', 'important');
+      }
+    }
+  }
+  await new Promise<unknown>((r) => { requestAnimationFrame(() => requestAnimationFrame(r)); setTimeout(r, 100); });
+  return scrollY;
+}
+
 export function pageRestore() {
   const state = window.__snapThisPage;
   if (!state) return;
