@@ -6,7 +6,7 @@ import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { chromium, type Page } from 'playwright';
 
-const SCENARIOS = ['long', 'redact'];
+const SCENARIOS = ['long', 'redact', 'zoom'];
 const scenario = process.argv[2];
 if (!scenario) {
   const codes = await Promise.all(SCENARIOS.map((name) => new Promise<number | null>((done) => {
@@ -278,6 +278,20 @@ if (scenario === 'redact') {
     assert.ok(m.blur < 30 && m.blurBrush < 30, 'blur hides text');
     assert.ok(m.mosaic < 130 && m.mosaicBrush < 130, 'mosaic hides text');
   }
+}
+
+// --- browser zoom ---
+if (scenario === 'zoom') {
+  const { page, editor } = await snap('/long', undefined, 1.25);
+  const p = await pixel(editor, 600, 40);
+  console.log('zoom 1.25', p);
+  assert.equal(p.method, 'fast');
+  assert.equal(p.imageWidth, Math.round(p.w * 2));
+  assert.ok(near(p.rgb, HEAD));
+  assert.ok(near((await pixel(editor, 600, 73)).rgb, HEAD), 'header is 75 units tall at 125%');
+  assert.ok(near((await pixel(editor, 600, -3)).rgb, [0, 0, 0]), 'nothing cut off at the bottom');
+  await editor.close();
+  await page.close();
 }
 
 await context.close();
