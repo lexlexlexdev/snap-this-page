@@ -6,7 +6,7 @@ import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { chromium, type Page } from 'playwright';
 
-const SCENARIOS = ['long', 'redact', 'zoom', 'app'];
+const SCENARIOS = ['long', 'redact', 'zoom', 'app', 'short'];
 const scenario = process.argv[2];
 if (!scenario) {
   const codes = await Promise.all(SCENARIOS.map((name) => new Promise<number | null>((done) => {
@@ -302,6 +302,15 @@ if (scenario === 'app') {
   assert.equal(p.h, 6000);
   assert.ok(near(p.rgb, [0, 0, 0]));
   assert.equal(await page.evaluate(() => document.querySelector('#pane')!.scrollTop), 700);
+  await editor.close();
+  await page.close();
+}
+
+// --- short page ---
+if (scenario === 'short') {
+  const { page, editor } = await snap('/short');
+  assert.equal(await editor.locator('.card').count(), 1);
+  assert.equal(await editor.locator('#download').textContent(), 'Download image');
   await editor.close();
   await page.close();
 }
